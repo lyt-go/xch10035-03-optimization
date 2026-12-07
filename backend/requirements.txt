@@ -20,3 +20,5 @@ uvloop==0.23.0
 watchfiles==1.3.0
 websockets==17.4
 pytest
+# FastAPI TestClient 依赖，缺失时 tests 无法收集（starlette.testclient 强制要求）。
+httpx2==2.18.1

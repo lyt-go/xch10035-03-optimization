@@ -14,6 +14,9 @@ os.close(fd)
 os.environ["WORKBENCH_DB"] = _tmp_path
 
 atexit.register(lambda: os.path.exists(_tmp_path) and os.unlink(_tmp_path))
+# 肥料库存与检测留痕使用同目录下的配套库，退出时一并清理。
+_fert_db = os.path.join(os.path.dirname(_tmp_path), "fertilizer.sqlite3")
+atexit.register(lambda: os.path.exists(_fert_db) and os.unlink(_fert_db))
 
 
 @pytest.fixture

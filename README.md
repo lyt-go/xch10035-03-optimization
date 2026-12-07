@@ -16,7 +16,10 @@
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
+│   ├── app/routers/fertilizer_basis.py  施肥检测依据与库存专用接口
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
+│   ├── app/services/fertilizer_basis.py  检测依据筛选/调整快照/留料核销
+│   ├── app/fertilizer_store.py  肥料库存与检测结论留痕（独立 SQLite 库）
 │   ├── app/services/base.py     共享服务骨架
 │   └── app/store.py          内存数据仓库与示例数据
 ├── .gitignore
@@ -70,6 +73,28 @@ npm run dev
 | 繁殖培育 | `propagation` | 繁殖记录 | 繁殖编号、母树编号、繁殖方式 |
 | 应急救护 | `emergency_rescue` | 救护记录 | 救护编号、古树编号、受灾类型 |
 | 保护档案 | `archive_report` | 档案记录 | 档案编号、古树编号、档案类型 |
+
+## 施肥检测依据与库存（fertilizer-basis）
+
+施肥方案调整与有限肥料领用的关联规则独立于通用资源路由，前端入口为侧边栏
+「施肥依据与库存」（`/fertilizer-basis`），接口前缀 `/api/fertilizer-basis`。
+库存、留料与检测结论留痕存放在独立库 `runtime/fertilizer.sqlite3`，不计入 20 个业务模块。
+
+- **调整前筛选可用检测记录**：`GET /soil-tests?tree_code=&sample_date=`。
+  仅同时满足「古树编号一致、结论已公布（非`已检测`）、结论为`养分不足`」的样本进入
+  `可用记录`；其他树的不足记录、未公布样本、达标/已改良样本进入 `排除记录` 并注明原因。
+- **调整快照**：`POST /plans/{plan_id}/adjust` 生效调整时固化当时检测结论；
+  `GET /plans/{plan_id}/audit` 回查历次快照。样本之后更正结论或退出候选列表，
+  已生效调整仍保留原采样结论，且标注「结论是否已更正 / 是否仍在候选列表」。
+- **留料与核销**：`POST /applications` 申领（库存不足按剩余量部分留料）、
+  `.../confirm` 库管确认留料、`.../withdraw` 退出候选（留料不释放）、
+  `.../restore` 复查改回不足后恢复资格、`.../issue` 实际领用（先核验检测依据再核销）。
+- **两侧回查**：`GET /inventory` 库管查看每批次为各申请保留多少、已核销多少；
+  `GET /soil-tests/{id}/usage` 土壤检测侧查看样本用量是否已核销。
+
+场景核算（批次总量 12 千克）：S1 申领并留料 8 千克未领取 → S1 退出候选，8 千克仍保留、
+可用仅余 4 千克 → 第二笔申领 8 千克只能部分留料 4 千克 → S1 复查改回养分不足并恢复资格 →
+原申请仍可按原用量领用 8 千克，第二笔可领 4 千克，批次最终核销出库 12 千克。
 
 ## 约定
 
